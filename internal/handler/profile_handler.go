@@ -32,7 +32,7 @@ func (h *ProfileHandler) Me(c *gin.Context) {
 
 	profile, err := h.Service.Get(userID)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "profile not found"})
+		writeError(c, err)
 		return
 	}
 
@@ -58,7 +58,7 @@ func (h *ProfileHandler) UpdateMe(c *gin.Context) {
 	}
 
 	if err := h.Service.Update(profile); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not update profile"})
+		writeError(c, err)
 		return
 	}
 

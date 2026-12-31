@@ -1,7 +1,7 @@
 package config
 
 import (
-	"log"
+	"errors"
 	"os"
 )
 
@@ -11,24 +11,24 @@ type Config struct {
 	JWTSecret string
 }
 
-func Load() *Config {
+// Load reads the configuration from the environment. Secrets have no default:
+// starting with a publicly known JWT secret would let anyone forge tokens.
+func Load() (*Config, error) {
 	cfg := &Config{
-		Port:      getEnv("PORT", "8080"),
-		DBURL:     getEnv("DB_URL", "postgres://postgres:postgres@localhost:5432/auth?sslmode=disable"),
-		JWTSecret: getEnv("JWT_SECRET", "super-secret-change-me"),
+		Port:      os.Getenv("PORT"),
+		DBURL:     os.Getenv("DB_URL"),
+		JWTSecret: os.Getenv("JWT_SECRET"),
 	}
 
-	if cfg.JWTSecret == "super-secret-change-me" {
-		log.Println("WARNING: JWT_SECRET is using default value. Change it in production.")
+	if cfg.Port == "" {
+		cfg.Port = "8080"
+	}
+	if cfg.DBURL == "" {
+		return nil, errors.New("DB_URL is required")
+	}
+	if cfg.JWTSecret == "" {
+		return nil, errors.New("JWT_SECRET is required")
 	}
 
-	return cfg
-}
-
-func getEnv(key, fallback string) string {
-	val := os.Getenv(key)
-	if val == "" {
-		return fallback
-	}
-	return val
+	return cfg, nil
 }
