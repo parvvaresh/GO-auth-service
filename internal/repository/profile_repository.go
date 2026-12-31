@@ -3,6 +3,7 @@ package repository
 import (
 	"auth-service/internal/domain"
 	"database/sql"
+	"errors"
 )
 
 type ProfileRepository struct {
@@ -11,16 +12,6 @@ type ProfileRepository struct {
 
 func NewProfileRepository(db *sql.DB) *ProfileRepository {
 	return &ProfileRepository{DB: db}
-}
-
-func (r *ProfileRepository) CreateEmpty(userID int) error {
-	query := `
-	INSERT INTO profiles(user_id, first_name, last_name, bio)
-	VALUES($1, '', '', '')
-	ON CONFLICT (user_id) DO NOTHING
-	`
-	_, err := r.DB.Exec(query, userID)
-	return err
 }
 
 func (r *ProfileRepository) GetByUserID(userID int) (*domain.Profile, error) {
@@ -38,6 +29,9 @@ func (r *ProfileRepository) GetByUserID(userID int) (*domain.Profile, error) {
 		&p.LastName,
 		&p.Bio,
 	)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, domain.ErrNotFound
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -51,11 +45,21 @@ func (r *ProfileRepository) Update(profile *domain.Profile) error {
 	SET first_name = $1, last_name = $2, bio = $3
 	WHERE user_id = $4
 	`
-	_, err := r.DB.Exec(query,
+	res, err := r.DB.Exec(query,
 		profile.FirstName,
 		profile.LastName,
 		profile.Bio,
 		profile.UserID,
 	)
-	return err
+	if err != nil {
+		return err
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return domain.ErrNotFound
+	}
+	return nil
 }

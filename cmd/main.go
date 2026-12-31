@@ -15,7 +15,10 @@ import (
 )
 
 func main() {
-	cfg := config.Load()
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatalf("invalid configuration: %v", err)
+	}
 
 	db := infrastructure.NewPostgres(cfg.DBURL)
 
@@ -25,7 +28,7 @@ func main() {
 
 	smsSender := sms.NewMockSender()
 
-	authService := service.NewAuthService(userRepo, profileRepo, otpRepo, smsSender, cfg.JWTSecret)
+	authService := service.NewAuthService(userRepo, otpRepo, smsSender, cfg.JWTSecret)
 	profileService := service.NewProfileService(profileRepo)
 
 	authHandler := handler.NewAuthHandler(authService)

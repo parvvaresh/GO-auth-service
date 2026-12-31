@@ -46,7 +46,7 @@ func (h *AuthHandler) SendOTP(c *gin.Context) {
 	}
 
 	if err := h.Service.SendOTP(req.Phone); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to send otp"})
+		writeError(c, err)
 		return
 	}
 
@@ -64,7 +64,7 @@ func (h *AuthHandler) Register(c *gin.Context) {
 
 	jwtToken, user, err := h.Service.Register(req.Phone, req.Code, req.Username, req.Password)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		writeError(c, err)
 		return
 	}
 
@@ -88,7 +88,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 
 	jwtToken, user, err := h.Service.Login(req.Phone, req.Password)
 	if err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
+		writeError(c, err)
 		return
 	}
 
